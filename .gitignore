@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.backup-work/
+config.json
+store/
+demo-data/
+restore-out/
+.env
