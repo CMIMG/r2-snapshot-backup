@@ -1,5 +1,7 @@
 # r2-snapshot-backup
 
+[![smoke](https://github.com/CMIMG/r2-snapshot-backup/actions/workflows/smoke.yml/badge.svg)](https://github.com/CMIMG/r2-snapshot-backup/actions/workflows/smoke.yml)
+
 [English](README.md) | 简体中文
 
 **基于快照清单的 Cloudflare R2 备份工具（也可用本地目录）：每份清单都是一份完整快照，但只上传变更过的文件——没有增量链，也不需要周期性全量重传。**
@@ -139,6 +141,9 @@ python3 backup.py --config config.json --backend r2 --maintain --prune --gc     
 | 归档层首次运行 | 9,003 个文件 / 1.18 GB | 上传 **6 包 / 1.09 GB** |
 | 归档层全量恢复演练 | 9,003 文件的快照 | **9,010/9,010 文件哈希全对，耗时 560.7 秒** |
 | 归档层增量轮 | 21 个变更文件 | **83 秒**完成，只打包变更文件 |
+| 归档层日轮（2026-12-11） | 扫描 19,916 个文件，53 个变更 | 上传 **1 包 / 81 MB**，哈希校验通过，耗时 **178 秒** |
+
+归档层已从 9,003 个文件长到约 19,900 个；因为只搬变更文件，日轮仍在几分钟内完成。
 
 ## 保留策略
 
@@ -162,6 +167,10 @@ python3 backup.py --config config.json --backend r2 --maintain --prune --gc     
 - 单文件恢复
 - 对大而慢变文件的内容定义分块
 - S3 兼容后端（存储接口已隔离在 `storage.py`）
+
+## 贡献
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。简而言之：只用 Python 3 标准库、清单保持可读的纯 JSON、校验环节绝不削弱。
 
 ## 许可证
 

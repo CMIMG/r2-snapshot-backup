@@ -1,5 +1,7 @@
 # r2-snapshot-backup
 
+[![smoke](https://github.com/CMIMG/r2-snapshot-backup/actions/workflows/smoke.yml/badge.svg)](https://github.com/CMIMG/r2-snapshot-backup/actions/workflows/smoke.yml)
+
 English | [简体中文](README.zh-CN.md)
 
 **Snapshot-manifest backups to Cloudflare R2 (or a local directory): every manifest is a complete snapshot, but only changed files are ever uploaded — no incremental chains, no periodic full re-uploads.**
@@ -139,6 +141,9 @@ This tool has run unattended in production since **2026-12-05**, backing up a pe
 | Archive layer first run | 9,003 files / 1.18 GB | **6 packs / 1.09 GB** uploaded |
 | Archive layer full restore test | 9,003-file snapshot | **9,010/9,010 files hash-OK in 560.7 s** |
 | Archive layer incremental round | 21 changed files | completed in **83 s**, only changed files packed |
+| Archive layer daily round, 2026-12-11 | 19,916 files scanned, 53 changed | **1 pack / 81 MB** uploaded and hash-verified in **178 s** |
+
+The archive layer has since grown from 9,003 to ~19,900 files; daily rounds still finish in a few minutes because only changed files move.
 
 ## Retention policy
 
@@ -162,6 +167,10 @@ Packs referenced only by pruned manifests become orphans and are reclaimed by `-
 - Single-file restore
 - Content-defined chunking for large, slowly-changing files
 - S3-compatible backend (the storage interface is already isolated in `storage.py`)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: Python 3 standard library only, manifests stay plain readable JSON, and verification checks are never weakened.
 
 ## License
 

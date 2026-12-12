@@ -130,6 +130,14 @@ class Backup:
         layer = self.layers[layer_name]
         t0 = time.time()
         ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        # Two runs inside the same second would reuse the same manifest and
+        # pack keys and silently overwrite the previous snapshot. Disambiguate
+        # with a -2/-3 suffix; the YYYYMMDD-HHMMSS prefix stays parseable.
+        existing = {o["key"] for o in self.backend.list(f"{layer_name}/manifests/")}
+        base_ts, n = ts, 1
+        while f"{layer_name}/manifests/{ts}.json" in existing:
+            n += 1
+            ts = f"{base_ts}-{n}"
         log(f"=== backup start layer={layer_name} ts={ts} dry_run={dry_run} ===")
         scope = layer.scan()
         log(f"scanned {len(scope)} files")
@@ -323,7 +331,7 @@ class Backup:
                         referenced.add(info["pack"])
                     for pk, pinfo in (m.get("packs") or {}).items():
                         pack_expect[pk] = pinfo
-                    dt = datetime.strptime(m["timestamp"], "%Y%m%d-%H%M%S").replace(
+                    dt = datetime.strptime(m["timestamp"][:15], "%Y%m%d-%H%M%S").replace(
                         tzinfo=timezone.utc)
                     parsed.append((m["timestamp"], o["key"], dt))
             manifests_by_layer[name] = parsed
