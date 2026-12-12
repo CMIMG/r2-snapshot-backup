@@ -1,0 +1,43 @@
+name: smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: End-to-end smoke (local backend)
+        run: |
+          set -euo pipefail
+          WORK="$(mktemp -d)"
+          mkdir -p "$WORK/data/sub"
+          printf 'hello world' > "$WORK/data/a.txt"
+          printf 'second file' > "$WORK/data/sub/b.txt"
+          head -c 5000 /dev/urandom > "$WORK/data/blob.bin"
+          printf 'excluded' > "$WORK/data/scratch.tmp"
+          cat > "$WORK/config.json" <<'JSON'
+          {"root": ".", "work_dir": ".backup-work", "pack_target_bytes": 209715200,
+           "layers": [{"name": "demo", "include": ["data"],
+                       "exclude": ["*.tmp", ".env*", "*secret*", "*credential*"]}]}
+          JSON
+          cp backup.py storage.py "$WORK/"
+          cd "$WORK"
+          # first backup, then an immediate second run after a 1-file change
+          # (same-second runs must not overwrite the previous snapshot)
+          python3 backup.py --config config.json --backend local --storage-dir ./store --layer demo
+          printf 'hello world, changed' > data/a.txt
+          python3 backup.py --config config.json --backend local --storage-dir ./store --layer demo
+          python3 backup.py --config config.json --backend local --storage-dir ./store --maintain
+          python3 backup.py --config config.json --backend local --storage-dir ./store --layer demo --restore latest ./restore-out
+          diff -r --exclude=scratch.tmp data restore-out/data
+          echo "SMOKE PASS"
